@@ -32,46 +32,143 @@ const roomStyle = {
   boss: ['☾', '#e8f4f8', 'Moon guardian'],
 };
 
+function islandPath(ctx, radius, seed) {
+  const points = Array.from({ length: 11 }, (_, index) => {
+    const angle = index * Math.PI * 2 / 11;
+    const extent = radius * (.84 + .13 * Math.sin(index * 2.43 + seed) + .07 * Math.cos(index * 4.1 - seed));
+    return [Math.cos(angle) * extent, Math.sin(angle) * extent * .78];
+  });
+  ctx.beginPath();
+  ctx.moveTo((points[10][0] + points[0][0]) / 2, (points[10][1] + points[0][1]) / 2);
+  points.forEach((point, index) => {
+    const next = points[(index + 1) % points.length];
+    ctx.quadraticCurveTo(point[0], point[1], (point[0] + next[0]) / 2, (point[1] + next[1]) / 2);
+  });
+  ctx.closePath();
+}
+
+function chartIcon(ctx, type, x, y, size = 31, color = '#153b43') {
+  ctx.save(); ctx.translate(x, y); ctx.scale(size / 32, size / 32);
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  if (type === 'battle') {
+    for (const flip of [-1, 1]) {
+      ctx.save(); ctx.rotate(flip * .68);
+      ctx.beginPath(); ctx.moveTo(0, 14); ctx.lineTo(0, -8); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-4, -7); ctx.lineTo(-4, -17); ctx.quadraticCurveTo(0, -21, 4, -17); ctx.lineTo(4, -7); ctx.closePath(); ctx.fill(); ctx.restore();
+    }
+  } else if (type === 'elite') {
+    ctx.beginPath(); ctx.moveTo(-10, 11); ctx.lineTo(-13, -2); ctx.quadraticCurveTo(-15, -17, 0, -17); ctx.quadraticCurveTo(15, -17, 13, -2); ctx.lineTo(10, 11); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#e2cfa4'; ctx.beginPath(); ctx.arc(-6, -3, 3, 0, Math.PI * 2); ctx.arc(6, -3, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#e2cfa4'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-4, 7); ctx.lineTo(-4, 12); ctx.moveTo(3, 7); ctx.lineTo(3, 12); ctx.stroke();
+    ctx.strokeStyle = color; ctx.lineWidth = 3;
+    for (const side of [-1, 1]) { ctx.beginPath(); ctx.moveTo(side * 9, -10); ctx.lineTo(side * 17, -19); ctx.lineTo(side * 16, -26); ctx.moveTo(side * 16, -19); ctx.lineTo(side * 23, -19); ctx.stroke(); }
+  } else if (type === 'rest') {
+    ctx.beginPath(); ctx.moveTo(-9, 16); ctx.lineTo(-6, -11); ctx.lineTo(6, -11); ctx.lineTo(9, 16); ctx.closePath(); ctx.fill();
+    ctx.fillRect(-9, -16, 18, 5); ctx.beginPath(); ctx.moveTo(-12, -17); ctx.lineTo(0, -25); ctx.lineTo(12, -17); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#e2cfa4'; ctx.fillRect(-3, -10, 6, 7); ctx.strokeStyle = color; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(-12, -9); ctx.lineTo(-21, -5); ctx.moveTo(12, -9); ctx.lineTo(21, -5); ctx.stroke();
+  } else if (type === 'shop') {
+    drawIcon(ctx, 'anchor', -4, 1, 30, color);
+    ctx.fillStyle = '#ffc94d'; ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(12, 10, 8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(12, 5); ctx.lineTo(12, 15); ctx.stroke();
+  } else if (type === 'treasure') {
+    ctx.beginPath(); ctx.roundRect(-17, -8, 34, 25, 3); ctx.fill(); ctx.strokeStyle = '#e2cfa4'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(-15, 1); ctx.lineTo(15, 1); ctx.moveTo(-9, -7); ctx.lineTo(-9, 15); ctx.moveTo(9, -7); ctx.lineTo(9, 15); ctx.stroke(); ctx.fillStyle = '#ffc94d'; ctx.fillRect(-3, -1, 6, 7);
+  } else if (type === 'event') {
+    ctx.beginPath(); ctx.moveTo(-5, -20); ctx.lineTo(5, -20); ctx.lineTo(5, -10); ctx.quadraticCurveTo(17, 0, 13, 15); ctx.quadraticCurveTo(0, 22, -13, 15); ctx.quadraticCurveTo(-17, 0, -5, -10); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#e2cfa4'; ctx.font = '800 24px Georgia,serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('?', 0, 5);
+  } else drawIcon(ctx, 'moon', 0, 0, 34, color);
+  ctx.restore();
+}
+
+function chartBoat(ctx, x, y) {
+  ctx.save(); ctx.translate(x, y);
+  ctx.strokeStyle = 'rgba(223,232,239,.65)'; ctx.lineWidth = 2;
+  for (let index = 0; index < 3; index++) { ctx.beginPath(); ctx.moveTo(-38 - index * 7, 17 + index * 4); ctx.quadraticCurveTo(-20, 25 + index * 4, 12, 18 + index * 4); ctx.stroke(); }
+  ctx.fillStyle = '#60452f'; ctx.strokeStyle = '#ffc94d'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(-25, 10); ctx.lineTo(28, 9); ctx.lineTo(15, 24); ctx.lineTo(-13, 24); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = '#dfe8ef'; ctx.beginPath(); ctx.moveTo(-2, 11); ctx.lineTo(-2, -28); ctx.stroke();
+  ctx.fillStyle = '#f3e6c8'; ctx.beginPath(); ctx.moveTo(-5, -26); ctx.lineTo(-23, 5); ctx.lineTo(-5, 5); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#ff7a59'; ctx.beginPath(); ctx.moveTo(2, -23); ctx.lineTo(20, 4); ctx.lineTo(2, 4); ctx.closePath(); ctx.fill(); ctx.restore();
+}
+
 export function drawMapScreen(ctx, run, reachable, time) {
   const regions = [];
-  ctx.fillStyle = 'rgba(2,24,37,.55)'; ctx.fillRect(0, 75, 1280, 645);
-  label(ctx, 'THE SHATTERED SEA', 640, 102, 29, pale, 'center', 'Georgia,serif');
-  label(ctx, 'Choose a current. The moon waits beyond the last reef.', 640, 132, 15, '#b7d9dc');
+  ctx.save();
+  const chart = ctx.createLinearGradient(0, 65, 0, 720); chart.addColorStop(0, '#06283d'); chart.addColorStop(1, '#031c2c');
+  ctx.fillStyle = chart; ctx.fillRect(0, 65, 1280, 655);
+  ctx.strokeStyle = 'rgba(243,230,200,.065)'; ctx.lineWidth = 1;
+  for (let x = 22; x < 1280; x += 44) { ctx.beginPath(); ctx.moveTo(x, 65); ctx.lineTo(x, 720); ctx.stroke(); }
+  for (let y = 74; y < 720; y += 44) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(1280, y); ctx.stroke(); }
+  ctx.strokeStyle = 'rgba(127,214,208,.08)'; ctx.lineWidth = 2;
+  for (let index = 0; index < 6; index++) { ctx.beginPath(); ctx.moveTo(-80, 200 + index * 82); ctx.bezierCurveTo(380, 75 + index * 78, 790, 405 + index * 65, 1370, 170 + index * 79); ctx.stroke(); }
+  ctx.save(); ctx.translate(1125, 572); ctx.globalAlpha = .17; ctx.strokeStyle = '#f3e6c8'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(0, 0, 72, 0, Math.PI * 2); ctx.stroke();
+  for (let index = 0; index < 8; index++) {
+    ctx.save(); ctx.rotate(index * Math.PI / 4); ctx.beginPath(); ctx.moveTo(0, -78); ctx.lineTo(9, 0); ctx.lineTo(0, 20); ctx.lineTo(-9, 0); ctx.closePath(); ctx.fillStyle = index % 2 ? '#0b4f5c' : '#f3e6c8'; ctx.fill(); ctx.stroke(); ctx.restore();
+  }
+  label(ctx, 'N', 0, -94, 19, '#f3e6c8', 'center', 'Georgia,serif'); ctx.restore();
+  panel(ctx, 38, 86, 700, 66, 'rgba(3,26,40,.92)');
+  label(ctx, 'THE SHATTERED SEA — ACT I', 64, 117, 29, '#f3e6c8', 'left', 'Georgia,serif');
+  label(ctx, 'CHOOSE YOUR NEXT CURRENT', 46, 182, 15, '#a9cdd1', 'left');
+  label(ctx, 'THE MOON WAITS BEYOND THE LAST REEF', 1238, 182, 14, '#a9cdd1', 'right');
+  const location = node => ({
+    x: node.type === 'boss' ? 1177 : node.x + Math.sin(node.col * 3.7 + node.row * 2.9) * 15,
+    y: node.type === 'boss' ? 373 : node.y + Math.cos(node.col * 2.2 + node.row * 3.8) * 16,
+  });
   const nodeById = new Map(run.map.map(node => [node.id, node]));
   for (const node of run.map) for (const id of node.next || []) {
     const next = nodeById.get(id); if (!next) continue;
-    const pathVisited = node.visited && next.visited;
-    ctx.save(); ctx.setLineDash([3, 10]); ctx.lineWidth = pathVisited ? 4 : 2;
-    ctx.strokeStyle = pathVisited ? 'rgba(255,201,77,.85)' : 'rgba(151,208,213,.32)';
-    ctx.beginPath(); ctx.moveTo(node.x, node.y); ctx.quadraticCurveTo((node.x + next.x) / 2, (node.y + next.y) / 2 - 16, next.x, next.y); ctx.stroke(); ctx.restore();
+    const from = location(node); const to = location(next); const pathVisited = node.visited && next.visited;
+    ctx.save(); ctx.setLineDash(pathVisited ? [] : [2, 10]); ctx.lineCap = 'round'; ctx.lineWidth = pathVisited ? 4 : 3;
+    ctx.strokeStyle = pathVisited ? 'rgba(255,201,77,.9)' : 'rgba(243,230,200,.32)';
+    ctx.beginPath(); ctx.moveTo(from.x, from.y); ctx.quadraticCurveTo((from.x + to.x) / 2, (from.y + to.y) / 2 - 22, to.x, to.y); ctx.stroke(); ctx.restore();
   }
   const possible = new Set(reachable || []);
   for (const node of run.map) {
-    const [glyph, color, name] = roomStyle[node.type] || roomStyle.battle;
-    const boss = node.type === 'boss'; const radius = boss ? 42 : 27;
-    const current = node.id === run.currentNode;
-    const pulse = current ? 1 + .09 * Math.sin(time * 3) : 1;
-    ctx.save(); ctx.translate(node.x, node.y); ctx.scale(pulse, pulse);
-    if (current) { ctx.shadowColor = gold; ctx.shadowBlur = 26; }
-    ctx.fillStyle = node.visited ? '#124e56' : (possible.has(node.id) ? '#0e5961' : '#092f41');
-    ctx.strokeStyle = node.visited ? gold : (possible.has(node.id) ? color : 'rgba(175,212,211,.34)');
-    ctx.lineWidth = current ? 3 : 2; ctx.beginPath(); ctx.arc(0, 0, radius, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.shadowBlur = 0;
-    if (boss) drawIcon(ctx, 'moon', 0, 0, 40, color);
-    else { ctx.fillStyle = color; ctx.font = 'bold 25px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(glyph, 0, 1); }
+    const [, , name] = roomStyle[node.type] || roomStyle.battle;
+    const boss = node.type === 'boss'; const radius = boss ? 72 : 36 + ((node.col + node.row * 2) % 3) * 3;
+    const current = node.id === run.currentNode; const at = location(node); const seed = node.col * 2.1 + node.row * 5.3;
+    ctx.save(); ctx.translate(at.x, at.y);
+    if (boss) {
+      ctx.save(); ctx.beginPath(); ctx.rect(-88, -132, 176, 129); ctx.clip();
+      const moon = ctx.createRadialGradient(-16, -69, 4, 0, -45, 69); moon.addColorStop(0, '#e8f4f8'); moon.addColorStop(1, '#86b9cb');
+      ctx.fillStyle = moon; ctx.beginPath(); ctx.arc(0, -45, 67, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(72,122,144,.27)';
+      for (const [x, y, rx, ry] of [[-20, -72, 16, 10], [23, -49, 12, 17], [-31, -28, 9, 6], [12, -91, 8, 5]]) { ctx.beginPath(); ctx.ellipse(x, y, rx, ry, -.3, 0, Math.PI * 2); ctx.fill(); }
+      ctx.restore();
+    }
+    if (possible.has(node.id) && !node.visited) {
+      ctx.strokeStyle = '#ffc94d'; ctx.lineWidth = 3; ctx.globalAlpha = .7;
+      ctx.beginPath(); ctx.ellipse(0, 0, radius + 10 + Math.sin(time * .002) * 3, radius * .78 + 10 + Math.sin(time * .002) * 3, -.08, 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = 1;
+    }
+    islandPath(ctx, radius + 7, seed); ctx.fillStyle = '#1f7a7a'; ctx.fill();
+    ctx.strokeStyle = 'rgba(127,214,208,.4)'; ctx.lineWidth = 3; ctx.stroke();
+    islandPath(ctx, radius, seed); ctx.fillStyle = boss ? '#25414b' : (node.visited || possible.has(node.id) ? '#e2cfa4' : '#b5b795'); ctx.fill(); ctx.strokeStyle = '#122e37'; ctx.lineWidth = 3; ctx.stroke();
+    islandPath(ctx, radius - 5, seed); ctx.strokeStyle = boss ? '#668b91' : '#f3e6c8'; ctx.lineWidth = 1.3; ctx.stroke();
+    if (boss) {
+      ctx.fillStyle = '#122e37'; ctx.beginPath(); ctx.moveTo(-48, 6); ctx.lineTo(-22, -36); ctx.lineTo(-4, -10); ctx.lineTo(15, -44); ctx.lineTo(45, 6); ctx.closePath(); ctx.fill();
+      chartIcon(ctx, 'boss', 0, 4, 38, '#dfe8ef');
+    } else if (!current) chartIcon(ctx, node.type, 0, -2, node.type === 'elite' ? 28 : 31);
     ctx.restore();
-    if (!boss) label(ctx, name, node.x, node.y + 42, 12, node.visited ? gold : '#c8e0dd');
-    if (possible.has(node.id) && !node.visited) regions.push({ x: node.x - radius - 8, y: node.y - radius - 8, w: radius * 2 + 16, h: radius * 2 + 16, kind: 'node', value: node.id });
+    if (current) chartBoat(ctx, at.x, at.y - 3);
+    if (!boss) label(ctx, current ? 'YOUR WAKE' : name, at.x, at.y + radius * .78 + 18, 14, node.visited ? gold : '#d5e4dd');
+    else { label(ctx, 'GUARDIAN OF THE', 1175, 454, 17, '#e8f4f8', 'center', 'Georgia,serif'); label(ctx, 'DROWNED MOON', 1175, 477, 17, '#e8f4f8', 'center', 'Georgia,serif'); }
+    if (possible.has(node.id) && !node.visited) {
+      const left = Math.min(at.x, node.x) - radius - 9; const top = Math.min(at.y, node.y) - radius - 9;
+      regions.push({ x: left, y: top, w: radius * 2 + 18 + Math.abs(at.x - node.x), h: radius * 2 + 18 + Math.abs(at.y - node.y), kind: 'node', value: node.id });
+    }
   }
-  panel(ctx, 84, 575, 1112, 100, 'rgba(4,30,43,.94)');
-  label(ctx, 'CHART KEY', 120, 600, 12, '#9bbdc1', 'left');
+  panel(ctx, 42, 623, 1196, 73, 'rgba(3,26,40,.95)');
+  label(ctx, 'CHART KEY', 62, 644, 13, '#a9cdd1', 'left');
   const legend = [['battle', 'Battle'], ['elite', 'Elite'], ['rest', 'Harbor'], ['shop', 'Market'], ['event', 'Omen'], ['treasure', 'Treasure'], ['boss', 'Guardian']];
   legend.forEach(([type, name], i) => {
-    const x = 130 + i * 151; const [glyph, color] = roomStyle[type];
-    if (type === 'boss') drawIcon(ctx, 'moon', x, 639, 20, color);
-    else { ctx.fillStyle = color; ctx.font = 'bold 20px system-ui'; ctx.textAlign = 'center'; ctx.fillText(glyph, x, 646); }
-    label(ctx, name, x + 17, 645, 13, pale, 'left');
+    const x = 290 + i * 137; chartIcon(ctx, type, x, 660, type === 'elite' ? 23 : 26, '#d5e4dd');
+    label(ctx, name, x + 24, 661, 14, pale, 'left');
   });
-  label(ctx, 'A route lit in gold remembers your wake.', 1154, 608, 12, '#b7d9dc', 'right');
+  label(ctx, 'Gold routes remember', 62, 665, 13, '#a9cdd1', 'left');
+  label(ctx, 'your wake.', 62, 683, 13, '#a9cdd1', 'left');
+  ctx.restore();
   return regions;
 }
 
@@ -94,11 +191,22 @@ export function drawTitleScreen(ctx, run, time) {
 
 export function drawRewardScreen(ctx, run) {
   const regions = [];
-  ctx.fillStyle = 'rgba(3,24,36,.58)'; ctx.fillRect(0, 90, 1280, 630);
-  panel(ctx, 98, 106, 1084, 80, 'rgba(4,30,43,.92)');
+  ctx.save();
+  ctx.fillStyle = 'rgba(2,24,32,.79)'; ctx.fillRect(0, 65, 1280, 655);
+  const moonlight = ctx.createRadialGradient(640, 363, 10, 640, 363, 370);
+  moonlight.addColorStop(0, 'rgba(169,214,229,.17)'); moonlight.addColorStop(1, 'rgba(169,214,229,0)'); ctx.fillStyle = moonlight; ctx.fillRect(245, 65, 790, 650);
   const relicChoice = run.reward?.step === 'relic';
-  label(ctx, relicChoice ? 'A TIDEBREAKER WASHES ASHORE' : 'THE CURRENT TURNS', 640, 133, 27, pale, 'center', 'Georgia,serif');
-  label(ctx, relicChoice ? 'Choose one relic to carry into the next tide.' : `Choose a card to bind • +${run.reward?.gold ?? 0} pearls`, 640, 163, 16, gold);
+  ctx.shadowColor = 'rgba(0,0,0,.8)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 3;
+  label(ctx, relicChoice ? 'A TIDEBREAKER WASHES ASHORE' : 'BIND A NEW TIDE', 640, 106, relicChoice ? 38 : 52, '#f3e6c8', 'center', 'Georgia,serif');
+  ctx.shadowBlur = 0; ctx.shadowOffsetY = 0; ctx.strokeStyle = '#ffc94d'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(473, 140); ctx.lineTo(807, 140); ctx.stroke();
+  const rewardRelic = run.reward?.relicIds?.[0];
+  const relicName = rewardRelic ? RELIC_BY_ID[rewardRelic]?.name || rewardRelic : 'Choose one current to keep';
+  panel(ctx, 414, 153, 138, 40, 'rgba(27,65,72,.95)'); drawIcon(ctx, 'coin', 438, 173, 24, '#ffc94d');
+  label(ctx, `+${run.reward?.gold ?? 0}`, 460, 174, 23, '#fff3ce', 'left');
+  panel(ctx, 568, 153, 298, 40, 'rgba(16,49,62,.96)');
+  drawIcon(ctx, rewardRelic ? 'lantern' : 'wave', 591, 173, 23, '#7fd6d0');
+  label(ctx, relicName, 615, 174, 16, '#dfe8ef', 'left');
   if (relicChoice) {
     const relicIds = run.reward?.relicIds || [];
     const icons = ['coin', 'moon', 'bolt'];
@@ -110,16 +218,29 @@ export function drawRewardScreen(ctx, run) {
       label(ctx, relic?.text || 'A moon-touched keepsake.', x + 112, 422, 14, pale);
       regions.push({ x, y: 244, w: 224, h: 248, kind: 'reward', value: index });
     });
-    regions.push(button(ctx, 'SAIL WITHOUT A RELIC', 438, 566, 404, 56, 'reward', -1, '#8fbec0'));
+    regions.push(button(ctx, 'SAIL WITHOUT A RELIC', 438, 586, 404, 56, 'reward', -1, '#8fbec0'));
+    ctx.restore();
     return regions;
   }
   const cards = run.reward?.cards || [];
-  const xs = [236, 532, 828];
+  ctx.save(); ctx.translate(640, 390);
+  for (let index = 0; index < 12; index++) {
+    ctx.save(); ctx.rotate(index * Math.PI / 6 + .12); ctx.beginPath(); ctx.moveTo(-12, 0); ctx.lineTo(-24, -232); ctx.lineTo(24, -232); ctx.lineTo(12, 0); ctx.closePath();
+    const ray = ctx.createLinearGradient(0, 0, 0, -232); ray.addColorStop(0, 'rgba(255,201,77,.2)'); ray.addColorStop(1, 'rgba(255,201,77,0)'); ctx.fillStyle = ray; ctx.fill(); ctx.restore();
+  }
+  ctx.restore();
+  const centers = [340, 640, 940];
   cards.slice(0, 3).forEach((card, index) => {
-    drawCard(ctx, card, xs[index], 222, 216, 302, { key: '', time: 0 });
-    regions.push({ x: xs[index], y: 222, w: 216, h: 302, kind: 'reward', value: index });
+    const width = index === 1 ? 276 : 260; const height = width * 1.4; const top = index === 1 ? 207 : 218; const left = centers[index] - width / 2;
+    drawCard(ctx, card, left, top, width, height, { selected: index === 1, time: 0 });
+    regions.push({ x: left, y: top, w: width, h: height, kind: 'reward', value: index });
   });
-  regions.push(button(ctx, 'SKIP  ·  KEEP YOUR COURSE', 438, 566, 404, 56, 'reward', -1, '#8fbec0'));
+  ctx.globalAlpha = .8; ctx.strokeStyle = '#8fbec0'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(460, 634); ctx.lineTo(514, 634); ctx.moveTo(766, 634); ctx.lineTo(820, 634); ctx.stroke();
+  label(ctx, 'SKIP  ·  KEEP YOUR COURSE', 640, 634, 18, '#dfe8ef');
+  regions.push({ x: 438, y: 608, w: 404, h: 54, kind: 'reward', value: -1 });
+  ctx.globalAlpha = 1; label(ctx, 'A bound tide becomes part of your deck.', 640, 681, 15, '#8caeb7');
+  ctx.restore();
   return regions;
 }
 
